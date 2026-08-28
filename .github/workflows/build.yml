@@ -1,0 +1,17 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Swift helper
+        run: |
+          mkdir -p build
+          xcrun swiftc -O -framework AppKit Sources/CopyPureFile.swift -o build/copy-pure-file
+      - name: Run pasteboard type self-test
+        run: build/copy-pure-file --self-test
