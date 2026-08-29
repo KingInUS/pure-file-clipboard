@@ -20,7 +20,7 @@
 "$helper" "$@"
 result_code=$?
 if [ "$result_code" -eq 0 ]; then
-    /usr/bin/osascript -e "display notification \"已复制 $# 个纯文件对象\" with title \"通用剪贴板\"" &gt;/dev/null 2&gt;&amp;1
+    /usr/bin/osascript -e "display notification \"已复制 $# 个完整文件对象\" with title \"通用剪贴板\"" &gt;/dev/null 2&gt;&amp;1
 fi
 exit "$result_code"</string>
                     <key>inputMethod</key>

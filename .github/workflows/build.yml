@@ -12,6 +12,10 @@ jobs:
       - name: Compile Swift helper
         run: |
           mkdir -p build
-          xcrun swiftc -O -framework AppKit Sources/CopyPureFile.swift -o build/copy-pure-file
+          xcrun swiftc -O \
+            -framework AppKit \
+            -framework UniformTypeIdentifiers \
+            Sources/CopyPureFile.swift \
+            -o build/copy-pure-file
       - name: Run pasteboard type self-test
         run: build/copy-pure-file --self-test

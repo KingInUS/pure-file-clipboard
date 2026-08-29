@@ -2,35 +2,39 @@
 
 [English](README.en.md)
 
-一个 macOS 访达快速操作：将选中的文件作为纯 `public.file-url` 项目写入系统剪贴板，移除容易被接收 App 误选的纯文字文件名表示。
+一个 macOS 访达快速操作：把 Mac 文件的真实内容、原始文件名和文件 URL 一起写入系统剪贴板，让它们通过“通用剪贴板”直接粘贴到 iPhone 或 iPad App。
 
-> 当前状态：实验性。剪贴板类型输出已经过验证，但不同 iOS App 的实际接收行为可能不同，欢迎提交测试结果和 Issue。
+> 当前状态：实验性。单个 MP3 已在 iPhone“文件”和微信中完成端到端验证；不同文件格式、系统版本和接收 App 仍可能有差异。
 
-它主要用于解决这类问题：在 Mac 访达复制文件，再通过“通用剪贴板”粘贴到 iPhone App 时，App 只粘贴文件名，或者复制多个文件时只有第二个及后续文件成为真正附件。
+它主要解决这些问题：
+
+- 访达复制文件后，iPhone App 只能粘贴文件名；
+- 单个视频或压缩包不能成为真正附件；
+- 多选文件时，只有部分项目成为附件；
+- 文件可以发送，但接收 App 把原文件名改成随机英文和数字。
 
 ## 原理
 
-访达复制文件时，剪贴板项目可能同时包含：
+访达复制文件时，剪贴板项目可能同时包含文件 URL 和纯文字文件名。有些 App 会选错表示，只得到文字。另一方面，单独的 Mac 文件 URL 也无法让 iPhone 读取 Mac 磁盘上的真实内容。
+
+本工具为每个文件按顺序写入：
 
 ```text
-public.file-url
-public.utf16-external-plain-text
-public.utf8-plain-text
-```
-
-接收 App 可以自行选择读取哪种表示。有些 App 会优先读取文字，于是只能得到文件名。
-
-本工具把每个选中文件重新写为：
-
-```text
+文件自身的内容类型（例如 public.mp3 或 public.zip-archive）
+public.url-name
 public.file-url
 ```
 
-它不复制、移动或上传原文件，也不常驻后台。
+- 第一项携带真实文件内容，使另一台设备能够收到附件；
+- `public.url-name` 保留原文件名，同时不会被识别成普通文字；
+- `public.file-url` 保留 Mac 本机的文件引用；
+- 不写入 `public.utf8-plain-text` 等纯文字表示。
+
+工具不会移动、修改或上传原文件，也不常驻后台。文件内容会暂时进入系统剪贴板内存；直接粘贴到微信时，不需要先在 iPhone“文件”App 中保存一份。
 
 ## 安装
 
-要求：macOS，以及可用的 Xcode Command Line Tools（安装脚本使用系统 Swift 编译器构建本地辅助程序）。
+要求：macOS，以及可用的 Xcode Command Line Tools。安装脚本会在本机编译一个小型 Swift 辅助程序。
 
 ```bash
 git clone https://github.com/KingInUS/pure-file-clipboard.git
@@ -52,6 +56,8 @@ cd pure-file-clipboard
 
 如果快速操作没有显示，请在“系统设置”→“键盘”→“键盘快捷键”→“服务”中启用它。
 
+首次读取“下载”“文稿”或“桌面”中的文件时，macOS 可能询问是否允许访问。选择“允许”后，同一版本通常不会再次询问。由于安装脚本在本地编译和签名，重新安装或更新程序后，macOS 可能要求重新授权。
+
 ## 卸载
 
 ```bash
@@ -62,24 +68,29 @@ cd pure-file-clipboard
 
 ## 限制
 
-- 接收 App 最终仍然决定是否接受文件 URL；本工具无法为不支持文件粘贴的 App 增加该能力。
-- 原文件必须保持可访问，直到另一台设备完成粘贴。
+- 当前每次选择的文件总大小上限为 50 MB，避免大视频让剪贴板占用过多内存。
+- 目前只支持普通文件，不支持文件夹。
+- 接收 App 最终仍然决定支持哪些剪贴板类型。
 - 仅位于云端的占位文件应先下载到 Mac。
 - 通用剪贴板要求设备靠近，并开启 Wi-Fi、蓝牙和“接力”。
-- 接收设备和目标 App 可能使用临时空间或缓存。
+- 接收设备和目标 App 仍可能使用临时空间或缓存；微信保存已发送附件所占的空间无法省略。
 
 ## 隐私与安全
 
-- 无网络代码。
-- 无遥测、分析或后台进程。
-- 仅在用户主动运行快速操作时读取访达传入的文件路径。
+- 无网络代码；
+- 无遥测、分析或后台进程；
+- 只在用户主动运行快速操作时读取明确选中的文件；
 - `--self-test` 使用独立命名剪贴板，不覆盖系统通用剪贴板。
 
 ## 开发
 
 ```bash
 mkdir -p build
-xcrun swiftc -O -framework AppKit Sources/CopyPureFile.swift -o build/copy-pure-file
+xcrun swiftc -O \
+  -framework AppKit \
+  -framework UniformTypeIdentifiers \
+  Sources/CopyPureFile.swift \
+  -o build/copy-pure-file
 build/copy-pure-file --self-test
 ```
 

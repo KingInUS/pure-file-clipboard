@@ -25,7 +25,7 @@ staged_workflow="${stage_dir}/${workflow_name}"
 /usr/bin/ditto "$source_workflow" "$staged_workflow"
 
 helper="${staged_workflow}/Contents/Resources/copy-pure-file"
-/usr/bin/xcrun swiftc -O -framework AppKit "${repo_dir}/Sources/CopyPureFile.swift" -o "$helper"
+/usr/bin/xcrun swiftc -O -framework AppKit -framework UniformTypeIdentifiers "${repo_dir}/Sources/CopyPureFile.swift" -o "$helper"
 /usr/bin/codesign --force --sign - "$helper" >/dev/null
 "$helper" --self-test
 
