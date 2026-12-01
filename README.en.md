@@ -12,15 +12,16 @@ It addresses cases where Universal Clipboard produces only a filename, fails to 
 
 Finder may put both a file URL and plain-text filename representations on the pasteboard. Some apps choose the text representation. A Mac-only file URL is also insufficient by itself because an iPhone cannot access the Mac's filesystem.
 
-Pure File Clipboard writes three representations for every selected file, in fidelity order:
+Pure File Clipboard writes four representations for every selected file, in fidelity order:
 
 ```text
 The file's own content type, such as public.mp3 or public.zip-archive
+com.apple.pasteboard.promised-suggested-file-name
 public.url-name
 public.file-url
 ```
 
-The first representation carries the real bytes across devices. `public.url-name` preserves the original filename without behaving like plain text, and `public.file-url` retains the local Mac reference. Plain-text pasteboard types are intentionally omitted.
+The first representation carries the real bytes across devices. `com.apple.pasteboard.promised-suggested-file-name` and `public.url-name` preserve the original filename without behaving like plain text, and `public.file-url` retains the local Mac reference. Plain-text pasteboard types are intentionally omitted.
 
 The tool does not move, modify, or upload the source file, and it has no background process. File bytes temporarily occupy pasteboard memory. Pasting directly into WeChat does not require saving an intermediate copy in the iPhone Files app.
 
@@ -54,7 +55,7 @@ The workflow is moved to the Trash so the operation is recoverable.
 
 ## Limitations
 
-- The current total selection limit is 50 MB to keep large videos from consuming excessive pasteboard memory.
+- There is no enforced total selection size limit; copying large video batches temporarily occupies system pasteboard memory and may take longer to sync over Universal Clipboard.
 - Only regular files are supported; folders are not.
 - Receiving apps still decide which pasteboard types they accept.
 - Cloud-only placeholders should be downloaded to the Mac first.

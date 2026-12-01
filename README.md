@@ -21,12 +21,13 @@
 
 ```text
 文件自身的内容类型（例如 public.mp3 或 public.zip-archive）
+com.apple.pasteboard.promised-suggested-file-name
 public.url-name
 public.file-url
 ```
 
 - 第一项携带真实文件内容，使另一台设备能够收到附件；
-- `public.url-name` 保留原文件名，同时不会被识别成普通文字；
+- `com.apple.pasteboard.promised-suggested-file-name` 与 `public.url-name` 保留原文件名，同时不会被识别成普通文字；
 - `public.file-url` 保留 Mac 本机的文件引用；
 - 不写入 `public.utf8-plain-text` 等纯文字表示。
 
@@ -68,7 +69,7 @@ cd pure-file-clipboard
 
 ## 限制
 
-- 当前每次选择的文件总大小上限为 50 MB，避免大视频让剪贴板占用过多内存。
+- 不再限制单次选择的总文件大小；批量复制大视频时会暂时占用系统剪贴板内存，通用剪贴板跨设备同步耗时取决于实际体积。
 - 目前只支持普通文件，不支持文件夹。
 - 接收 App 最终仍然决定支持哪些剪贴板类型。
 - 仅位于云端的占位文件应先下载到 Mac。

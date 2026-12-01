@@ -2,13 +2,12 @@ import AppKit
 import Foundation
 import UniformTypeIdentifiers
 
-private let maximumTotalBytes = 50 * 1024 * 1024
+private let promisedSuggestedNameType = NSPasteboard.PasteboardType("com.apple.pasteboard.promised-suggested-file-name")
 private let urlNameType = NSPasteboard.PasteboardType("public.url-name")
 
 private enum CopyError: Error, CustomStringConvertible {
     case noInput
     case notARegularFile(String)
-    case tooLarge(actual: Int, maximum: Int)
     case cannotSetData(String)
     case cannotSetName(String)
     case cannotSetURL(String)
@@ -23,10 +22,6 @@ private enum CopyError: Error, CustomStringConvertible {
             return "No files were provided."
         case let .notARegularFile(path):
             return "Only regular files are currently supported: \(path)"
-        case let .tooLarge(actual, maximum):
-            let formatter = ByteCountFormatter()
-            formatter.countStyle = .file
-            return "The selection is \(formatter.string(fromByteCount: Int64(actual))); the current limit is \(formatter.string(fromByteCount: Int64(maximum)))."
         case let .cannotSetData(path):
             return "Could not put the file contents on the pasteboard: \(path)"
         case let .cannotSetName(path):
@@ -67,10 +62,13 @@ private func makePasteboardItem(for url: URL) throws -> NSPasteboardItem {
     let data = try Data(contentsOf: url, options: [.mappedIfSafe])
     let item = NSPasteboardItem()
 
-    // Fidelity order matters: prefer the actual bytes, then their display name,
-    // and retain the Mac file URL as a final representation.
+    // Fidelity order matters: prefer the actual bytes, then suggested display
+    // names, and retain the Mac file URL as a final representation.
     guard item.setData(data, forType: NSPasteboard.PasteboardType(type.identifier)) else {
         throw CopyError.cannotSetData(url.path)
+    }
+    guard item.setString(url.lastPathComponent, forType: promisedSuggestedNameType) else {
+        throw CopyError.cannotSetName(url.path)
     }
     guard item.setString(url.lastPathComponent, forType: urlNameType) else {
         throw CopyError.cannotSetName(url.path)
@@ -93,19 +91,22 @@ private func validate(_ pasteboard: NSPasteboard, urls: [URL]) throws {
         let types = item.types.map(\.rawValue)
         let expectedTypes = [
             expectedContentType,
+            promisedSuggestedNameType.rawValue,
             urlNameType.rawValue,
             NSPasteboard.PasteboardType.fileURL.rawValue,
         ]
         guard types == expectedTypes else {
             throw CopyError.unexpectedTypes(item: index, types: types)
         }
-        let actualName = item.string(forType: urlNameType)
-        guard actualName == url.lastPathComponent else {
-            throw CopyError.unexpectedName(
-                item: index,
-                expected: url.lastPathComponent,
-                actual: actualName
-            )
+        for nameType in [promisedSuggestedNameType, urlNameType] {
+            let actualName = item.string(forType: nameType)
+            guard actualName == url.lastPathComponent else {
+                throw CopyError.unexpectedName(
+                    item: index,
+                    expected: url.lastPathComponent,
+                    actual: actualName
+                )
+            }
         }
     }
 }
@@ -113,15 +114,11 @@ private func validate(_ pasteboard: NSPasteboard, urls: [URL]) throws {
 private func writeFileItems(_ urls: [URL], to pasteboard: NSPasteboard) throws {
     guard !urls.isEmpty else { throw CopyError.noInput }
 
-    let totalBytes = try urls.reduce(0) { partialResult, url in
-        let values = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+    for url in urls {
+        let values = try url.resourceValues(forKeys: [.isRegularFileKey])
         guard values.isRegularFile == true else {
             throw CopyError.notARegularFile(url.path)
         }
-        return partialResult + (values.fileSize ?? 0)
-    }
-    guard totalBytes <= maximumTotalBytes else {
-        throw CopyError.tooLarge(actual: totalBytes, maximum: maximumTotalBytes)
     }
 
     let items = try urls.map(makePasteboardItem(for:))
@@ -139,6 +136,7 @@ private func runSelfTest() throws {
 
     let files: [(String, Data)] = [
         ("测试压缩包.zip", Data([0x50, 0x4b, 0x03, 0x04])),
+        ("测试音频_30秒.wav", Data("RIFF".utf8)),
         ("sample-video.mp4", Data([0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70])),
     ]
     let urls = try files.map { name, data -> URL in
